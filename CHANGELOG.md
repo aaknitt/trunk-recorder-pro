@@ -5,6 +5,23 @@ under `## [<version>]` when the tag `v<version>` is pushed).
 
 ## [Unreleased]
 
+- **Live audio can be sent as Opus, about a tenth of the bytes, and one `listen` can ask for several talkgroups.**
+  Listening from a phone on a cellular link took 128 kbit/s for each call heard. A page that sends
+  `listen` with `"codec": "opus"` (client.js does, when the recorder has the new `audioOpus` capability, and `listenFilters` says it takes `filters`, and the
+  browser can decode it: WebCodecs, so `https:` or `localhost`) is sent each call's audio as Opus packets
+  (binary frame type 3) instead of PCM (type 2); a call the recorder doesn't encode (more than 64 at once) is sent as
+  PCM, and nothing is encoded while no one asks. The encoder is `rusty-opus`, in Rust, so no release build gains a
+  C dependency. `listen` also takes `filters`, a list of `{ system, talkgroup }` any of which may match, with
+  `system` / `talkgroup` still sent as what they add up to, so a recorder from before this sends at least what's
+  wanted and a client from before it is sent what it was. Nothing changes for a client that asks for neither.
+  The built-in interface's **Listen** asks for Opus too, when its page is `https:` or `localhost`.
+  What an interface must do to use it: [Updating](docs/developer/updating.md).
+- **A system's Radio system page no longer stalls the page when it has many talkgroups.** Every talkgroup row's hourly strip
+  labelled its 24 cells (168 for 7 days) with a new time formatter each, about half a millisecond apiece in Chrome, and the page
+  is drawn again on every message from the recorder: 109 talkgroups took about 0.7 s a draw (3.7 s for 7 days) in a measurement,
+  more than the time between messages. The page then falls behind (the Active calls list lagging), and the interface's
+  connection, finding itself over 10 s behind, closes and reopens by design. The formatters are made once,
+  and a table's hour labels once for all its rows.
 - **`trunk-pro plugin run --settings` reads a system's settings by its short name again**, as the docs have it.
   They were dropped without a word, so a plugin under test ran as if no system was set up. A name that's none of
   the calls' or the config's systems is now said. And a system only the calls name is told to the plugin by the
